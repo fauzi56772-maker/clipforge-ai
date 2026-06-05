@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClipForge AI — Intelligent Clip Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-primary:   #0A0E1A;
+      --bg-secondary: #0F172A;
+      --bg-card:      #111827;
+      --bg-elevated:  #1A2235;
+      --accent-purple:#7C3AED;
+      --accent-violet:#8B5CF6;
+      --accent-green: #22C55E;
+      --accent-cyan:  #06B6D4;
+      --accent-amber: #F59E0B;
+      --accent-rose:  #F43F5E;
+      --border-subtle:#1E293B;
+      --border-glow:  rgba(124,58,237,0.4);
+      --text-primary: #F1F5F9;
+      --text-secondary:#94A3B8;
+      --text-muted:   #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; overflow-x: hidden; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Scrollbars ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+    ::-webkit-scrollbar-thumb { background: var(--accent-purple); border-radius: 999px; }
+
+    /* ── Glassmorphism ── */
+    .glass {
+      background: rgba(17,24,39,0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .glass-elevated {
+      background: rgba(26,34,53,0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(124,58,237,0.15);
+    }
+
+    /* ── Glows ── */
+    .glow-purple { box-shadow: 0 0 20px rgba(124,58,237,0.35), 0 0 60px rgba(124,58,237,0.10); }
+    .glow-green  { box-shadow: 0 0 16px rgba(34,197,94,0.4); }
+    .glow-cyan   { box-shadow: 0 0 16px rgba(6,182,212,0.35); }
+    .text-glow-purple { text-shadow: 0 0 20px rgba(139,92,246,0.6); }
+
+    /* ── Gradients ── */
+    .gradient-purple { background: linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%); }
+    .gradient-green  { background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%); }
+    .gradient-hero   { background: linear-gradient(135deg, #0F172A 0%, #1E1040 50%, #0F172A 100%); }
+    .gradient-card   { background: linear-gradient(145deg, #111827 0%, #1A2235 100%); }
+    .gradient-score-high { background: linear-gradient(90deg, #22C55E, #16A34A); }
+    .gradient-score-mid  { background: linear-gradient(90deg, #F59E0B, #D97706); }
+    .gradient-score-low  { background: linear-gradient(90deg, #F43F5E, #E11D48); }
+
+    .bg-mesh {
+      background-color: var(--bg-primary);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 20% 20%, rgba(124,58,237,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(6,182,212,0.05) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 50% 50%, rgba(34,197,94,0.03) 0%, transparent 70%);
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(20px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity:0; }
+      to   { opacity:1; }
+    }
+    @keyframes scaleIn {
+      from { opacity:0; transform:scale(0.95); }
+      to   { opacity:1; transform:scale(1); }
+    }
+    @keyframes pulse-glow {
+      0%,100% { box-shadow: 0 0 10px rgba(124,58,237,0.3); }
+      50%      { box-shadow: 0 0 30px rgba(124,58,237,0.7), 0 0 60px rgba(124,58,237,0.2); }
+    }
+    @keyframes shimmer {
+      0%   { background-position: -400px 0; }
+      100% { background-position:  400px 0; }
+    }
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes progress-fill {
+      from { width: 0%; }
+      to   { width: var(--target-width); }
+    }
+    @keyframes step-pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:0.7; transform:scale(1.05); }
+    }
+    @keyframes float {
+      0%,100% { transform:translateY(0px); }
+      50%      { transform:translateY(-6px); }
+    }
+    @keyframes slide-in-right {
+      from { opacity:0; transform:translateX(30px); }
+      to   { opacity:1; transform:translateX(0); }
+    }
+    @keyframes waveform {
+      0%,100% { transform:scaleY(0.3); }
+      50%      { transform:scaleY(1); }
+    }
+    @keyframes count-up {
+      from { opacity:0; transform:translateY(10px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    .animate-fade-up   { animation: fadeUp 0.5s ease forwards; }
+    .animate-fade-in   { animation: fadeIn 0.3s ease forwards; }
+    .animate-scale-in  { animation: scaleIn 0.4s ease forwards; }
+    .animate-float     { animation: float 3s ease-in-out infinite; }
+    .animate-pulse-glow{ animation: pulse-glow 2s ease-in-out infinite; }
+    .animate-spin-slow { animation: spin-slow 3s linear infinite; }
+
+    .skeleton {
+      background: linear-gradient(90deg, #1E293B 25%, #2D3B55 50%, #1E293B 75%);
+      background-size: 400px 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    /* ── Processing steps ── */
+    .step-active { animation: step-pulse 1.5s ease-in-out infinite; }
+
+    /* ── Waveform bars ── */
+    .waveform-bar { animation: waveform 0.8s ease-in-out infinite; }
+    .waveform-bar:nth-child(2) { animation-delay: 0.1s; }
+    .waveform-bar:nth-child(3) { animation-delay: 0.2s; }
+    .waveform-bar:nth-child(4) { animation-delay: 0.3s; }
+    .waveform-bar:nth-child(5) { animation-delay: 0.1s; }
+    .waveform-bar:nth-child(6) { animation-delay: 0.25s; }
+    .waveform-bar:nth-child(7) { animation-delay: 0.15s; }
+
+    /* ── Drag zone ── */
+    .drop-zone-active {
+      border-color: #7C3AED !important;
+      background: rgba(124,58,237,0.08) !important;
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.25), inset 0 0 40px rgba(124,58,237,0.05);
+    }
+
+    /* ── Video player mock ── */
+    .video-frame {
+      aspect-ratio: 9/16;
+      background: linear-gradient(160deg, #0D1117 0%, #161B27 50%, #0D1117 100%);
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .subtitle-pop {
+      animation: fadeUp 0.15s ease;
+    }
+
+    /* ── Range slider ── */
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border-subtle);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--accent-violet);
+      box-shadow: 0 0 8px rgba(139,92,246,0.6);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.25); }
+
+    /* ── Tab underline ── */
+    .tab-active {
+      color: #8B5CF6;
+      border-bottom: 2px solid #7C3AED;
+    }
+
+    /* ── Neon border ── */
+    .neon-border {
+      border: 1px solid rgba(124,58,237,0.4);
+      box-shadow: 0 0 0 1px rgba(124,58,237,0.1), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    /* ── Score ring ── */
+    .score-ring {
+      background: conic-gradient(var(--ring-color) var(--ring-pct), rgba(255,255,255,0.05) 0);
+      border-radius: 50%;
+    }
+
+    /* ── Button states ── */
+    .btn-primary {
+      background: linear-gradient(135deg, #7C3AED, #6D28D9);
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 25px rgba(124,58,237,0.45);
+    }
+    .btn-primary:active:not(:disabled) { transform:translateY(0); }
+    .btn-primary:disabled { opacity:0.45; cursor:not-allowed; transform:none !important; }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: all 0.2s ease;
+    }
+    .btn-secondary:hover { background:rgba(255,255,255,0.09); border-color:rgba(255,255,255,0.15); }
+
+    .btn-green {
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      transition: all 0.2s ease;
+    }
+    .btn-green:hover { transform:translateY(-1px); box-shadow:0 8px 25px rgba(34,197,94,0.35); }
+
+    /* ── Clip card hover ── */
+    .clip-card {
+      transition: all 0.25s ease;
+      border: 1px solid var(--border-subtle);
+    }
+    .clip-card:hover {
+      border-color: rgba(124,58,237,0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 20px rgba(124,58,237,0.1);
+    }
+    .clip-card.selected-clip {
+      border-color: rgba(124,58,237,0.7) !important;
+      box-shadow: 0 0 0 2px rgba(124,58,237,0.3), 0 12px 40px rgba(124,58,237,0.15) !important;
+    }
+
+    /* ── Word edit ── */
+    .word-editable {
+      display: inline-block;
+      padding: 1px 3px;
+      border-radius: 3px;
+      cursor: text;
+      transition: background 0.15s;
+    }
+    .word-editable:hover { background: rgba(124,58,237,0.2); }
+    .word-active {
+      background: rgba(124,58,237,0.35) !important;
+      color: #A78BFA;
+    }
+
+    /* ── Toast ── */
+    .toast {
+      animation: slide-in-right 0.35s ease, fadeIn 0.35s ease;
+    }
+
+    /* ── Color swatch ── */
+    .swatch {
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      border: 2px solid transparent;
+    }
+    .swatch:hover { transform:scale(1.15); }
+    .swatch.active-swatch { border-color: white; box-shadow:0 0 0 2px rgba(255,255,255,0.3); }
+
+    /* ── Timeline ── */
+    .timeline-track {
+      background: linear-gradient(90deg,
+        rgba(124,58,237,0.15) 0%,
+        rgba(6,182,212,0.1) 50%,
+        rgba(34,197,94,0.15) 100%
+      );
+    }
+
+    /* ── Sidebar ── */
+    .sidebar-item {
+      transition: all 0.2s ease;
+      border-left: 2px solid transparent;
+    }
+    .sidebar-item:hover { background:rgba(124,58,237,0.08); border-left-color:rgba(124,58,237,0.3); }
+    .sidebar-item.active { background:rgba(124,58,237,0.15); border-left-color:#7C3AED; }
+
+    /* ── Responsive ── */
+    @media(max-width:768px) {
+      .mobile-stack { flex-direction:column !important; }
+      .mobile-full { width:100% !important; }
+      .mobile-hide { display:none !important; }
+    }
+
+    /* ── Progress bar ── */
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* ── Checkbox custom ── */
+    .custom-check {
+      appearance: none;
+      width: 16px; height: 16px;
+      border: 1.5px solid rgba(124,58,237,0.5);
+      border-radius: 4px;
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s;
+    }
+    .custom-check:checked {
+      background: #7C3AED;
+      border-color: #7C3AED;
+    }
+    .custom-check:checked::after {
+      content: '✓';
+      position: absolute;
+      top: -1px; left: 2px;
+      font-size: 11px;
+      color: white;
+      font-weight: 700;
+    }
+
+    /* ── Tooltip ── */
+    .tooltip-wrap { position: relative; }
+    .tooltip-wrap:hover .tooltip-box { opacity:1; pointer-events:auto; transform:translateY(0); }
+    .tooltip-box {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: #1E293B;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #CBD5E1;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+
+    /* hide number input arrows */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; }
+  </style>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans:['Inter','system-ui','sans-serif'], display:['Space Grotesk','sans-serif'] },
+          colors: {
+            primary: { 50:'#faf5ff',100:'#f3e8ff',200:'#e9d5ff',300:'#d8b4fe',400:'#c084fc',500:'#a855f7',600:'#9333ea',700:'#7c3aed',800:'#6b21a8',900:'#581c87' },
+            accent:  { green:'#22c55e', cyan:'#06b6d4', amber:'#f59e0b', rose:'#f43f5e' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-mesh">
+
+<div id="app"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+/* ═══════════════════════════════════════════════════
+   MOCK DATA
+═══════════════════════════════════════════════════ */
+const MOCK_CLIPS = [
+  {
+    id: 'c1', title: "Mind-Blowing AI Fact That Will Change Everything",
+    start: 12.4, end: 47.8, duration: 35.4,
+    virality_score: 94,
+    virality_reason: "Explosive hook in the first 3 seconds with a bold claim. High retention due to curiosity gap and emotional escalation mid-clip.",
+    thumbnail: null, views: '2.4M', downloads: 847
+  },
+  {
+    id: 'c2', title: "The Secret Nobody Is Talking About",
+    start: 89.1, end: 134.5, duration: 45.4,
+    virality_score: 87,
+    virality_reason: "Strong mystery hook with 'secret' framing. Builds tension effectively. Ideal for LinkedIn and TikTok audiences.",
+    thumbnail: null, views: '1.1M', downloads: 623
+  },
+  {
+    id: 'c3', title: "Wait — Did That Actually Just Happen?",
+    start: 198.2, end: 225.9, duration: 27.7,
+    virality_score: 79,
+    virality_reason: "Reactionary surprise moment drives shares. Short duration maximizes completion rate. Strong re-watch potential.",
+    thumbnail: null, views: '890K', downloads: 412
+  },
+  {
+    id: 'c4', title: "The Framework That Made Me 10x Productive",
+    start: 301.0, end: 358.6, duration: 57.6,
+    virality_score: 71,
+    virality_reason: "Practical value hook for professional audiences. Strong for LinkedIn. Title triggers FOMO effectively.",
+    thumbnail: null, views: '540K', downloads: 298
+  },
+  {
+    id: 'c5', title: "This is Why Most People Fail",
+    start: 420.3, end: 449.0, duration: 28.7,
+    virality_score: 65,
+    virality_reason: "Relatable pain-point framing. Moderate emotional hook. Better suited for mid-funnel nurture content.",
+    thumbnail: null, views: '310K', downloads: 181
+  },
+];
+
+const MOCK_SUBTITLES = [
+  { id:'s1', start:0.0,   end:2.8,  words:[{w:"Okay",t:0.0},{w:"so",t:0.5},{w:"listen",t:0.9},{w:"up",t:1.3},{w:"because",t:1.8},{w:"this",t:2.2}] },
+  { id:'s2', start:2.8,   end:5.5,  words:[{w:"is",t:2.8},{w:"genuinely",t:3.1},{w:"one",t:3.8},{w:"of",t:4.1},{w:"the",t:4.3},{w:"most",t:4.6},{w:"important",t:4.9}] },
+  { id:'s3', start:5.5,   end:9.2,  words:[{w:"things",t:5.5},{w:"I've",t:5.9},{w:"ever",t:6.2},{w:"discovered",t:6.6},{w:"about",t:7.4},{w:"AI",t:7.8},{w:"in",t:8.1},{w:"2024",t:8.4}] },
+  { id:'s4', start:9.2,   end:12.5, words:[{w:"and",t:9.2},{w:"it's",t:9.5},{w:"going",t:9.9},{w:"to",t:10.2},{w:"completely",t:10.5},{w:"change",t:11.1},{w:"how",t:11.5},{w:"you",t:11.9},{w:"work",t:12.2}] },
+  { id:'s5', start:12.5,  end:16.1, words:[{w:"The",t:12.5},{w:"model",t:12.9},{w:"doesn't",t:13.4},{w:"just",t:14.0},{w:"predict",t:14.3},{w:"the",t:14.8},{w:"next",t:15.0},{w:"word",t:15.4},{w:"—",t:15.7}] },
+  { id:'s6', start:16.1,  end:20.4, words:[{w:"it",t:16.1},{w:"understands",t:16.5},{w:"context",t:17.3},{w:"across",t:17.9},{w:"an",t:18.3},{w:"entire",t:18.6},{w:"conversation",t:19.1}] },
+  { id:'s7', start:20.4,  end:24.8, words:[{w:"Which",t:20.4},{w:"means",t:20.9},{w:"every",t:21.3},{w:"prompt",t:21.7},{w:"you",t:22.2},{w:"craft",t:22.5},{w:"is",t:23.0},{w:"essentially",t:23.3},{w:"programming",t:23.9}] },
+  { id:'s8', start:24.8,  end:29.2, words:[{w:"a",t:24.8},{w:"custom",t:25.1},{w:"intelligence",t:25.5},{w:"engine",t:26.3},{w:"just",t:26.8},{w:"for",t:27.1},{w:"you",t:27.4}] },
+];
+
+const RECENT_PROJECTS = [
+  { id:'p1', title:'Startup Pitch Deck Walkthrough', duration:'18:42', clips:6, date:'2 hours ago',  score:89 },
+  { id:'p2', title:'AI Tools Deep Dive — 2024',      duration:'24:15', clips:8, date:'Yesterday',    score:92 },
+  { id:'p3', title:'Morning Routine Vlog',            duration:'11:30', clips:4, date:'3 days ago',   score:74 },
+  { id:'p4', title:'Product Demo Recording',          duration:'9:05',  clips:5, date:'1 week ago',   score:81 },
+];
+
+const LANGUAGES = ['Auto-Detect','English','Indonesian','Spanish','French','Portuguese','Japanese','Korean','Arabic','Hindi','German'];
+const DURATIONS  = ['Auto','< 30 seconds','30–60 seconds','60–90 seconds'];
+const QUALITIES  = ['HD (720p)','Full HD (1080p)','QHD (1440p / 2K)'];
+const LAYOUTS    = [
+  { id:'portrait', label:'Fill 9:16',      icon:'Smartphone',  desc:'Center-crop portrait' },
+  { id:'blur',     label:'Fit + Blur',     icon:'Layers',       desc:'Blurred background' },
+  { id:'split',    label:'Split Screen',   icon:'LayoutTemplate',desc:'Video + gameplay' },
+];
+const SUBTITLE_STYLES = [
+  { id:'karaoke',    label:'Karaoke',     preview:'bg-gradient-to-r from-violet-600 to-purple-500' },
+  { id:'impact',     label:'Impact',      preview:'bg-gradient-to-r from-amber-500 to-yellow-400' },
+  { id:'minimalist', label:'Minimalist',  preview:'bg-gradient-to-r from-slate-600 to-slate-500' },
+];
+const TEXT_COLORS       = ['#FFFFFF','#FFDE03','#00F5FF','#FF4EE0','#A3E635','#FB923C'];
+const HIGHLIGHT_COLORS  = ['#7C3AED','#F59E0B','#22C55E','#F43F5E','#06B6D4','#EC4899'];
+const STROKE_COLORS     = ['#000000','#1E293B','#3B0764','#1C1917','#0C0A09','#0A0E1A'];
+
+const PROCESSING_STEPS = [
+  { id:1, label:'Uploading Video',       icon:'Upload',        color:'cyan'   },
+  { id:2, label:'Extracting Audio',      icon:'Music',         color:'violet' },
+  { id:3, label:'Transcribing Speech',   icon:'FileText',      color:'purple' },
+  { id:4, label:'Detecting Viral Hooks', icon:'Zap',           color:'amber'  },
+  { id:5, label:'Scoring Virality',      icon:'TrendingUp',    color:'green'  },
+  { id:6, label:'Rendering Clips',       icon:'Film',          color:'pink'   },
+];
+
+/* ═══════════════════════════════════════════════════
+   UTILITY HELPERS
+═══════════════════════════════════════════════════ */
+const fmtSec = s => {
+  const m = Math.floor(s/60), sec = Math.floor(s%60);
+  return `${m}:${String(sec).padStart(2,'0')}`;
+};
+
+const scoreColor = v =>
+  v >= 80 ? '#22C55E' :
+  v >= 60 ? '#F59E0B' : '#F43F5E';
+
+const scoreLabel = v =>
+  v >= 85 ? 'VIRAL' :
+  v >= 70 ? 'HIGH' :
+  v >= 55 ? 'MEDIUM' : 'LOW';
+
+const creditCost = dur =>
+  dur < 300 ? 10 : dur < 900 ? 12 : 15;
+
+/* ═══════════════════════════════════════════════════
+   ICON COMPONENT (Lucide via window.lucide)
+═══════════════════════════════════════════════════ */
+const Icon = ({ name, size=16, color='currentColor', strokeWidth=1.75, className='' }) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current && window.lucide) {
+      ref.current.innerHTML = '';
+      const icons = window.lucide;
+      const iconName = name.replace(/([A-Z])/g, '-$1').toLowerCase().replace(/^-/,'');
+      if (icons.icons && icons.icons[name]) {
+        const [tag, attrs, children] = icons.icons[name];
+        const el = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        el.setAttribute('width', size);
+        el.setAttribute('height', size);
+        el.setAttribute('viewBox', '0 0 24 24');
+        el.setAttribute('fill', 'none');
+        el.setAttribute('stroke', color);
+        el.setAttribute('stroke-width', strokeWidth);
+        el.setAttribute('stroke-linecap', 'round');
+        el.setAttribute('stroke-linejoin', 'round');
+        el.style.display = 'inline-block';
+        el.style.flexShrink = '0';
+        if (Array.isArray(children)) {
+          children.forEach(([childTag, childAttrs]) => {
+            const child = document.createElementNS('http://www.w3.org/2000/svg', childTag);
+            Object.entries(childAttrs||{}).forEach(([k,v])=>child.setAttribute(k,v));
+            el.appendChild(child);
+          });
+        }
+        ref.current.appendChild(el);
+      } else {
+        // fallback circle
+        ref.current.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${strokeWidth}"><circle cx="12" cy="12" r="8"/></svg>`;
+      }
+    }
+  }, [name, size, color, strokeWidth]);
+  return <span ref={ref} className={`inline-flex items-center justify-center ${className}`} style={{width:size,height:size}} />;
+};
+
+/* ═══════════════════════════════════════════════════
+   TOAST NOTIFICATION
+═══════════════════════════════════════════════════ */
+const Toast = ({ toasts, removeToast }) => (
+  <div className="fixed bottom-6 right-6 z-[9999] flex flex-col gap-2 pointer-events-none">
+    {toasts.map(t => (
+      <div key={t.id} className="toast pointer-events-auto glass neon-border rounded-xl px-4 py-3 flex items-center gap-3 min-w-[280px] max-w-[360px]">
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+          t.type==='success'?'bg-green-500/20 text-green-400':
+          t.type==='error'?'bg-rose-500/20 text-rose-400':
+          'bg-violet-500/20 text-violet-400'
+        }`}>
+          <Icon name={t.type==='success'?'CheckCircle':t.type==='error'?'AlertCircle':'Info'} size={16}/>
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-slate-200">{t.title}</p>
+          {t.msg && <p className="text-xs text-slate-400 mt-0.5 truncate">{t.msg}</p>}
+        </div>
+        <button onClick={()=>removeToast(t.id)} className="text-slate-500 hover:text-slate-300 transition-colors ml-1">
+          <Icon name="X" size={13}/>
+        </button>
+      </div>
+    ))}
+  </div>
+);
+
+/* ═══════════════════════════════════════════════════
+   CREDIT BADGE
+═══════════════════════════════════════════════════ */
+const CreditBadge = ({ credits, maxCredits=500 }) => {
+  const pct = (credits/maxCredits)*100;
+  const col = pct>50?'#22C55E':pct>20?'#F59E0B':'#F43F5E';
+  return (
+    <div className="glass neon-border rounded-xl px-3 py-2 flex items-center gap-2.5">
+      <div className="relative w-7 h-7">
+        <svg width="28" height="28" viewBox="0 0 28 28" className="rotate-[-90deg]">
+          <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="2.5"/>
+          <circle cx="14" cy="14" r="11" fill="none" stroke={col} strokeWidth="2.5"
+            strokeDasharray={`${2*Math.PI*11}`}
+            strokeDashoffset={`${2*Math.PI*11*(1-pct/100)}`}
+            strokeLinecap="round"
+            style={{transition:'stroke-dashoffset 0.6s ease, stroke 0.4s ease'}}
+          />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Icon name="Zap" size={11} color={col}/>
+        </div>
+      </div>
+      <div>
+        <div className="text-xs text-slate-400 leading-none mb-0.5">Credits</div>
+        <div className="text-sm font-bold leading-none" style={{color:col}}>{credits.toLocaleString()}</div>
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   VIRALITY SCORE RING
+═══════════════════════════════════════════════════ */
+const ViralityRing = ({ score, size=56 }) => {
+  const col = scoreColor(score);
+  const r = (size-8)/2;
+  const circ = 2*Math.PI*r;
+  const pct = score/100;
+  return (
+    <div className="relative flex-shrink-0" style={{width:size,height:size}}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="rotate-[-90deg]">
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="3.5"/>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={col} strokeWidth="3.5"
+          strokeDasharray={circ}
+          strokeDashoffset={circ*(1-pct)}
+          strokeLinecap="round"
+          style={{transition:'stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1)'}}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-xs font-black leading-none" style={{color:col}}>{score}</span>
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   WAVEFORM ANIMATION
+═══════════════════════════════════════════════════ */
+const Waveform = ({ active=true, color='#7C3AED', count=7 }) => (
+  <div className="flex items-center gap-[3px]" style={{height:20}}>
+    {Array.from({length:count}).map((_,i)=>(
+      <div key={i}
+        className={active?'waveform-bar':''}
+        style={{
+          width:3, height:active?`${8+Math.random()*12}px`:'4px',
+          background:color, borderRadius:2,
+          animationDelay:`${i*0.1}s`,
+          transition:'height 0.3s',
+          flexShrink:0
+        }}
+      />
+    ))}
+  </div>
+);
+
+/* ═══════════════════════════════════════════════════
+   SELECT DROPDOWN
+═══════════════════════════════════════════════════ */
+const Select = ({ value, onChange, options, label, icon, className='' }) => (
+  <div className={`relative ${className}`}>
+    {label && <label className="block text-xs text-slate-400 mb-1.5 font-medium">{label}</label>}
+    <div className="relative">
+      {icon && (
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+          <Icon name={icon} size={14}/>
+        </div>
+      )}
+      <select
+        value={value}
+        onChange={e=>onChange(e.target.value)}
+        className={`w-full glass neon-border rounded-xl text-sm text-slate-200 bg-transparent outline-none cursor-pointer
+          appearance-none pr-8 py-2.5 transition-all focus:border-violet-500/50
+          ${icon?'pl-9':'pl-3'}`}
+        style={{backgroundImage:'none'}}
+      >
+        {options.map(o=>(
+          <option key={o} value={o} style={{background:'#111827',color:'#F1F5F9'}}>{o}</option>
+        ))}
+      </select>
+      <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+        <Icon name="ChevronDown" size={13}/>
+      </div>
+    </div>
+  </div>
+);
+
+/* ═══════════════════════════════════════════════════
+   SEGMENT TIMELINE SLIDER
+═══════════════════════════════════════════════════ */
+const SegmentSlider = ({ start, end, duration, onChange }) => {
+  const trackRef = useRef(null);
+  const isDragging = useRef(null);
+
+  const toX = val => (val/duration)*100;
+
+  const fromX = (px, rect) => {
+    const raw = ((px - rect.left)/rect.width)*duration;
+    return Math.max(0, Math.min(duration, raw));
+  };
+
+  const handleMouseDown = (which, e) => {
+    e.preventDefault();
+    isDragging.current = which;
+    const move = ev => {
+      const rect = trackRef.current.getBoundingClientRect();
+      const x = ev.touches ? ev.touches[0].clientX : ev.clientX;
+      const val = fromX(x, rect);
+      if (isDragging.current==='start') onChange(Math.min(val, end-5), end);
+      else onChange(start, Math.max(val, start+5));
+    };
+    const up = () => { isDragging.current=null; document.removeEventListener('mousemove',move); document.removeEventListener('mouseup',up); document.removeEventListener('touchmove',move); document.removeEventListener('touchend',up); };
+    document.addEventListener('mousemove',move);
+    document.addEventListener('mouseup',up);
+    document.addEventListener('touchmove',move,{passive:false});
+    document.addEventListener('touchend',up);
+  };
+
+  return (
+    <div>
+      <div className="flex justify-between text-xs text-slate-500 mb-2">
+        <span>0:00</span>
+        <span className="text-violet-400 font-medium">{fmtSec(start)} — {fmtSec(end)}</span>
+        <span>{fmtSec(duration)}</span>
+      </div>
+      <div ref={trackRef} className="relative h-8 flex items-center cursor-pointer select-none">
+        {/* track */}
+        <div className="w-full h-2 rounded-full timeline-track relative overflow-hidden">
+          {/* active range */}
+          <div className="absolute h-full rounded-full bg-violet-600/70"
+            style={{left:`${toX(start)}%`, width:`${toX(end-start)}%`}}/>
+        </div>
+        {/* markers */}
+        {[0.15,0.3,0.45,0.6,0.75,0.9].map(p=>(
+          <div key={p} className="absolute w-0.5 h-3 bg-white/10 rounded-full pointer-events-none"
+            style={{left:`${p*100}%`, top:'50%', transform:'translateY(-50%)'}}/>
+        ))}
+        {/* thumb start */}
+        <div
+          onMouseDown={e=>handleMouseDown('start',e)}
+          onTouchStart={e=>handleMouseDown('start',e)}
+          className="absolute w-4 h-4 rounded-full cursor-grab active:cursor-grabbing z-10 flex items-center justify-center"
+          style={{left:`${toX(start)}%`, top:'50%', transform:'translate(-50%,-50%)',
+            background:'#8B5CF6', boxShadow:'0 0 0 3px rgba(139,92,246,0.3), 0 2px 8px rgba(0,0,0,0.5)'
+          }}
+        >
+          <div className="w-1.5 h-1.5 rounded-full bg-white opacity-80"/>
+        </div>
+        {/* thumb end */}
+        <div
+          onMouseDown={e=>handleMouseDown('end',e)}
+          onTouchStart={e=>handleMouseDown('end',e)}
+          className="absolute w-4 h-4 rounded-full cursor-grab active:cursor-grabbing z-10 flex items-center justify-center"
+          style={{left:`${toX(end)}%`, top:'50%', transform:'translate(-50%,-50%)',
+            background:'#22C55E', boxShadow:'0 0 0 3px rgba(34,197,94,0.3), 0 2px 8px rgba(0,0,0,0.5)'
+          }}
+        >
+          <div className="w-1.5 h-1.5 rounded-full bg-white opacity-80"/>
+        </div>
+      </div>
+      <div className="flex justify-between mt-1 text-xs text-slate-600">
+        {Array.from({length:7}).map((_,i)=>(
+          <span key={i}>{fmtSec((duration/6)*i)}</span>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   PROCESSING SCREEN
+═══════════════════════════════════════════════════ */
+const ProcessingView = ({ onComplete, filename }) => {
+  const [stepIdx, setStepIdx] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const [done, setDone] = useState(false);
+
+  useEffect(()=>{
+    const stepDurations = [900,700,1200,1100,800,1000];
+    let current = 0;
+    let progInterval = null;
+
+    const advanceStep = () => {
+      if (current >= PROCESSING_STEPS.length) { setDone(true); return; }
+      setStepIdx(current);
+      const dur = stepDurations[current];
+      const totalPct = ((current)/PROCESSING_STEPS.length)*100;
+      const nextPct  = ((current+1)/PROCESSING_STEPS.length)*100;
+      let p = totalPct;
+      clearInterval(progInterval);
+      progInterval = setInterval(()=>{
+        p += (nextPct-totalPct)/((dur/50));
+        if(p>=nextPct){ p=nextPct; clearInterval(progInterval); }
+        setProgress(Math.min(p,100));
+      },50);
+      current++;
+      if(current < PROCESSING_STEPS.length) setTimeout(advanceStep, dur);
+      else setTimeout(()=>{ setProgress(100); setDone(true); }, dur);
+    };
+    advanceStep();
+    return ()=>clearInterval(progInterval);
+  },[]);
+
+  useEffect(()=>{ if(done) setTimeout(onComplete,900); },[done]);
+
+  const stepColors = { cyan:'#06B6D4', violet:'#8B5CF6', purple:'#A855F7', amber:'#F59E0B', green:'#22C55E', pink:'#EC4899' };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6 bg-mesh animate-fade-in">
+      <div className="w-full max-w-lg">
+        {/* Header */}
+        <div className="text-center mb-10 animate-fade-up">
+          <div className="relative inline-flex items-center justify-center w-20 h-20 mb-5">
+            <div className="absolute inset-0 rounded-full border-2 border-violet-500/30 animate-spin-slow"/>
+            <div className="absolute inset-2 rounded-full border-2 border-cyan-500/20"
+              style={{animation:'spin-slow 5s linear infinite reverse'}}/>
+            <div className="w-12 h-12 rounded-full gradient-purple flex items-center justify-center glow-purple">
+              <Icon name="Cpu" size={22} color="white"/>
+            </div>
+          </div>
+          <h2 className="text-2xl font-black text-white mb-2 tracking-tight">AI Processing Engine</h2>
+          <p className="text-slate-400 text-sm truncate max-w-xs mx-auto">
+            {filename || 'Analyzing your video…'}
+          </p>
+        </div>
+
+        {/* Progress bar */}
+        <div className="mb-8">
+          <div className="flex justify-between text-xs text-slate-400 mb-2">
+            <span>Overall Progress</span>
+            <span className="font-bold text-violet-400">{Math.round(progress)}%</span>
+          </div>
+          <div className="h-2.5 bg-white/5 rounded-full overflow-hidden">
+            <div className="progress-bar-fill rounded-full"
+              style={{width:`${progress}%`, background:'linear-gradient(90deg,#7C3AED,#06B6D4)', boxShadow:'0 0 12px rgba(124,58,237,0.5)' }}
+            />
+          </div>
+        </div>
+
+        {/* Steps */}
+        <div className="glass-elevated rounded-2xl p-5 space-y-1">
+          {PROCESSING_STEPS.map((step,i) => {
+            const isActive  = i===stepIdx && !done;
+            const isComplete= done || i<stepIdx;
+            const isPending = !done && i>stepIdx;
+            const col = stepColors[step.color];
+            return (
+              <div key={step.id}
+                className={`flex items-center gap-4 p-3 rounded-xl transition-all duration-300 ${isActive?'step-active bg-white/5':''}`}>
+                {/* icon */}
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-300 ${
+                  isComplete?'bg-green-500/20':isActive?'bg-violet-500/20':'bg-white/5'
+                }`} style={isActive?{boxShadow:`0 0 12px ${col}40`}:{}}>
+                  {isComplete
+                    ? <Icon name="CheckCircle" size={17} color="#22C55E"/>
+                    : <Icon name={step.icon} size={17} color={isActive?col:isPending?'#334155':'#94A3B8'}/>
+                  }
+                </div>
+                {/* label */}
+                <div className="flex-1 min-w-0">
+                  <span className={`text-sm font-medium ${isComplete?'text-green-400':isActive?'text-white':'text-slate-500'}`}>
+                    {step.label}
+                  </span>
+                  {isActive && (
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <Waveform active={true} color={col} count={5}/>
+                    </div>
+                  )}
+                </div>
+                {/* status badge */}
+                {isComplete && (
+                  <span className="text-xs font-bold text-green-500 bg-green-500/10 px-2 py-0.5 rounded-full">Done</span>
+                )}
+                {isActive && !done && (
+                  <span className="text-xs font-bold text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded-full animate-pulse">Active</span>
+                )}
+                {isPending && (
+                  <span className="text-xs text-slate-600 px-2">—</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {done && (
+          <div className="text-center mt-6 animate-scale-in">
+            <p className="text-green-400 font-bold text-sm flex items-center justify-center gap-2">
+              <Icon name="Sparkles" size={15} color="#22C55E"/> All {MOCK_CLIPS.length} clips extracted successfully!
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   VIDEO PLAYER MOCK (9:16)
+═══════════════════════════════════════════════════ */
+const VideoPlayerMock = ({ clip, layout, subtitleStyle, textColor, highlightColor, strokeColor, currentWordIdx=3, subtitles=[] }) => {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playhead, setPlayhead] = useState(0);
+  const timerRef = useRef(null);
+
+  useEffect(()=>{
+    if(isPlaying){
+      timerRef.current = setInterval(()=>{
+        setPlayhead(p=>{ if(p>=(clip?.duration||30)){clearInterval(timerRef.current);setIsPlaying(false);return 0;} return p+0.2; });
+      },200);
+    } else clearInterval(timerRef.current);
+    return ()=>clearInterval(timerRef.current);
+  },[isPlaying,clip]);
+
+  const currentSub = subtitles.find(s=>playhead>=s.start&&playhead<s.end);
+  const dur = clip?.duration||35;
+  const pct = (playhead/dur)*100;
+
+  // gradient palettes per layout
+  const bgGrad = layout==='split'
+    ? 'linear-gradient(180deg,#0D1520 0%,#1A0D2E 50%,#0A1020 100%)'
+    : layout==='blur'
+    ? 'linear-gradient(160deg,#0A1020 0%,#1A0D2E 100%)'
+    : 'linear-gradient(160deg,#0F0520 0%,#1A0D30 100%)';
+
+  return (
+    <div className="video-frame w-full relative" style={{background:bgGrad, maxWidth:260, margin:'0 auto'}}>
+      {/* blur bg for 'fit' mode */}
+      {layout==='blur' && (
+        <div className="absolute inset-0 opacity-20"
+          style={{background:'radial-gradient(ellipse 120% 60% at 50% 30%, rgba(124,58,237,0.5) 0%, transparent 70%)'}}/>
+      )}
+      {/* split-screen divider */}
+      {layout==='split' && (
+        <div className="absolute top-0 left-0 w-full h-1/2 border-b border-violet-500/30"
+          style={{background:'linear-gradient(160deg,#1A0D30,#0D1520)'}}>
+          <div className="absolute bottom-2 right-2 text-[10px] text-violet-400/60 font-medium">PRIMARY</div>
+        </div>
+      )}
+
+      {/* Animated content dots */}
+      <div className="absolute inset-0 flex items-center justify-center opacity-25">
+        {[...Array(6)].map((_,i)=>(
+          <div key={i} className="absolute rounded-full"
+            style={{
+              width:3+i*2,height:3+i*2,
+              background:`rgba(${124+i*15},${58+i*20},${237-i*10},0.4)`,
+              top:`${15+i*12}%`,left:`${10+i*14}%`,
+              animation:`float ${2+i*0.4}s ease-in-out infinite`,
+              animationDelay:`${i*0.3}s`
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Split bottom placeholder */}
+      {layout==='split' && (
+        <div className="absolute bottom-0 left-0 w-full h-1/2 flex items-center justify-center" style={{background:'linear-gradient(160deg,#0A1530,#081018)'}}>
+          <div className="text-center">
+            <div className="text-lg mb-1 opacity-50">🎮</div>
+            <span className="text-[10px] text-slate-500 font-medium">Gameplay Track</span>
+          </div>
+        </div>
+      )}
+
+      {/* Record / live indicator */}
+      <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-black/50 rounded-lg px-2 py-1">
+        <div className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"/>
+        <span className="text-[9px] text-white font-bold tracking-wider uppercase">Live</span>
+      </div>
+
+      {/* Duration badge */}
+      <div className="absolute top-3 right-3 bg-black/60 backdrop-blur rounded-lg px-2 py-1">
+        <span className="text-[10px] text-slate-300 font-mono">{fmtSec(playhead)}/{fmtSec(dur)}</span>
+      </div>
+
+      {/* Subtitle overlay */}
+      <div className="absolute bottom-14 left-0 right-0 px-3 text-center min-h-[50px] flex items-end justify-center pb-1">
+        {currentSub ? (
+          <div className={`subtitle-pop inline-block max-w-full ${
+            subtitleStyle==='impact'?'px-2 py-1 rounded':'px-2 py-1 rounded-md'
+          }`} style={{
+            background: subtitleStyle==='minimalist'?`${strokeColor}CC`:
+                        subtitleStyle==='impact'?'#000000DD':'transparent',
+            boxShadow: subtitleStyle==='impact'?`0 0 0 2px ${strokeColor}`:undefined
+          }}>
+            <p className={`text-sm leading-snug font-black break-words ${subtitleStyle==='impact'?'uppercase tracking-wide':''}`}
+              style={{
+                color: textColor,
+                textShadow: subtitleStyle==='impact'?`2px 2px 0 ${strokeColor}, -1px -1px 0 ${strokeColor}`:`1px 1px 3px ${strokeColor}`,
+                fontSize: subtitleStyle==='impact'?13:12
+              }}>
+              {currentSub.words.map((w,wi)=>(
+                <span key={wi} style={{
+                  color: subtitleStyle==='karaoke'&&wi===currentWordIdx? highlightColor: textColor,
+                  fontWeight: subtitleStyle==='karaoke'&&wi===currentWordIdx?900:undefined,
+                  transition:'color 0.1s ease'
+                }}>{w.w} </span>
+              ))}
+            </p>
+          </div>
+        ) : (
+          <p className="text-[10px] text-slate-600 italic">Subtitles will appear here…</p>
+        )}
+      </div>
+
+      {/* Play controls bar */}
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-3 pt-5">
+        {/* progress */}
+        <div className="h-0.5 bg-white/10 rounded-full mb-2.5 overflow-hidden cursor-pointer">
+          <div className="h-full rounded-full transition-all duration-200"
+            style={{width:`${pct}%`,background:'linear-gradient(90deg,#7C3AED,#22C55E)'}}/>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={()=>{ setPlayhead(0); setIsPlaying(false); }} className="text-slate-400 hover:text-white transition-colors">
+            <Icon name="SkipBack" size={13}/>
+          </button>
+          <button
+            onClick={()=>setIsPlaying(p=>!p)}
+            className="w-7 h-7 rounded-full flex items-center justify-center gradient-purple"
+            style={{boxShadow:'0 0 10px rgba(124,58,237,0.5)'}}>
+            <Icon name={isPlaying?'Pause':'Play'} size={12} color="white"/>
+          </button>
+          <button className="text-slate-400 hover:text-white transition-colors">
+            <Icon name="SkipForward" size={13}/>
+          </button>
+          <div className="flex-1"/>
+          <button className="text-slate-400 hover:text-white transition-colors">
+            <Icon name="Volume2" size={12}/>
+          </button>
+          <button className="text-slate-400 hover:text-white transition-colors">
+            <Icon name="Maximize2" size={12}/>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   UPLOAD CARD
+═══════════════════════════════════════════════════ */
+const UploadCard = ({ onUpload }) => {
+  const [dragOver, setDragOver]  = useState(false);
+  const [urlInput, setUrlInput]  = useState('');
+  const [urlMode, setUrlMode]    = useState(false);
+  const fileRef = useRef(null);
+
+  const handleDrop = e => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if(file) onUpload(file.name, Math.round(file.size/1024/1024));
+  };
+
+  const handleFile = e => {
+    const file = e.target.files[0];
+    if(file) onUpload(file.name, Math.round(file.size/1024/1024));
+  };
+
+  const handleUrl = () => {
+    if(urlInput.trim()) onUpload(urlInput.trim(), null);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Drag zone */}
+      <div
+        onDragOver={e=>{e.preventDefault();setDragOver(true);}}
+        onDragLeave={()=>setDragOver(false)}
+        onDrop={handleDrop}
+        onClick={()=>!urlMode&&fileRef.current.click()}
+        className={`relative border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all duration-300 ${
+          dragOver?'drop-zone-active border-violet-500':'border-slate-700/60 hover:border-violet-500/40 hover:bg-violet-500/5'
+        }`}
+      >
+        <input ref={fileRef} type="file" accept=".mp4,.mov,.webm" className="hidden" onChange={handleFile}/>
+        <div className={`w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center transition-all ${
+          dragOver?'gradient-purple glow-purple':'bg-white/5'
+        }`}>
+          <Icon name="UploadCloud" size={26} color={dragOver?'white':'#6D7A8D'}/>
+        </div>
+        <p className="text-sm font-semibold text-slate-300 mb-1">
+          {dragOver?'Drop to upload your video!':'Drag & drop your video here'}
+        </p>
+        <p className="text-xs text-slate-500">MP4, MOV, WebM — up to 4GB</p>
+
+        {/* format badges */}
+        <div className="flex items-center justify-center gap-2 mt-4">
+          {['MP4','MOV','WebM'].map(f=>(
+            <span key={f} className="text-[10px] font-bold px-2 py-0.5 rounded-md text-slate-400 bg-white/5 border border-white/8">
+              {f}
+            </span>
+          ))}
+        </div>
+
+        {!dragOver && (
+          <div className="absolute inset-0 rounded-2xl opacity-0 hover:opacity-100 transition-opacity pointer-events-none"
+            style={{background:'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(124,58,237,0.04) 0%, transparent 70%)'}}/>
+        )}
+      </div>
+
+      {/* Divider */}
+      <div className="flex items-center gap-3">
+        <div className="flex-1 h-px bg-white/6"/>
+        <span className="text-xs text-slate-500 font-medium px-1">or paste a URL</span>
+        <div className="flex-1 h-px bg-white/6"/>
+      </div>
+
+      {/* URL input */}
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
+            <Icon name="Link" size={14}/>
+          </div>
+          <input
+            value={urlInput}
+            onChange={e=>setUrlInput(e.target.value)}
+            onKeyDown={e=>e.key==='Enter'&&handleUrl()}
+            placeholder="YouTube, Google Drive, Twitch…"
+            className="w-full glass neon-border rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-200 placeholder-slate-600 outline-none focus:border-violet-500/50 transition-all"
+          />
+        </div>
+        <button
+          onClick={handleUrl}
+          disabled={!urlInput.trim()}
+          className="btn-primary px-4 py-2.5 rounded-xl text-sm font-semibold text-white"
+        >
+          Fetch
+        </button>
+      </div>
+
+      {/* Platform badges */}
+      <div className="flex flex-wrap gap-1.5">
+        {[
+          {label:'YouTube', color:'#FF0000', icon:'▶'},
+          {label:'Drive',   color:'#4285F4', icon:'△'},
+          {label:'Twitch',  color:'#9146FF', icon:'◆'},
+          {label:'Loom',    color:'#625DF5', icon:'●'},
+        ].map(p=>(
+          <button key={p.label}
+            onClick={()=>setUrlInput(`https://www.${p.label.toLowerCase()}.com/watch?v=demo`)}
+            className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-white/4 hover:bg-white/8 border border-white/6 text-slate-400 hover:text-slate-300 transition-all">
+            <span style={{color:p.color,fontSize:8}}>{p.icon}</span>
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   CONFIGURATION PANEL
+═══════════════════════════════════════════════════ */
+const ConfigPanel = ({ config, onChange, videoDuration }) => {
+  const [segStart, setSegStart] = useState(0);
+  const [segEnd,   setSegEnd]   = useState(videoDuration||300);
+
+  useEffect(()=>{
+    onChange({ ...config, segStart, segEnd });
+  },[segStart,segEnd]);
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3">
+        <Select label="Language" icon="Globe" value={config.language} options={LANGUAGES}
+          onChange={v=>onChange({...config,language:v})}/>
+        <Select label="Clip Duration" icon="Clock" value={config.duration} options={DURATIONS}
+          onChange={v=>onChange({...config,duration:v})}/>
+      </div>
+
+      {/* Segment selector */}
+      <div>
+        <div className="flex items-center justify-between mb-2.5">
+          <label className="text-xs text-slate-400 font-medium flex items-center gap-1.5">
+            <Icon name="Scissors" size={12} color="#94A3B8"/> Segment Selector
+          </label>
+          <span className="text-xs font-mono text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded-lg">
+            {fmtSec(segEnd-segStart)} selected
+          </span>
+        </div>
+        <div className="glass neon-border rounded-xl p-3">
+          <SegmentSlider
+            start={segStart} end={segEnd}
+            duration={videoDuration||300}
+            onChange={(s,e)=>{setSegStart(s);setSegEnd(e);}}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   CLIP CARD
+═══════════════════════════════════════════════════ */
+const ClipCard = ({ clip, isSelected, onClick, onDownload, quality }) => {
+  const col   = scoreColor(clip.virality_score);
+  const label = scoreLabel(clip.virality_score);
+
+  return (
+    <div
+      onClick={onClick}
+      className={`clip-card gradient-card rounded-xl p-3.5 cursor-pointer ${isSelected?'selected-clip':''}`}>
+      <div className="flex items-start gap-3">
+        {/* Thumbnail mock */}
+        <div className="w-14 h-20 rounded-lg flex-shrink-0 overflow-hidden relative"
+          style={{background:'linear-gradient(160deg,#1A0D30,#0D1520)'}}>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-6 h-6 rounded-full bg-violet-600/80 flex items-center justify-center">
+              <Icon name="Play" size={10} color="white"/>
+            </div>
+          </div>
+          <div className="absolute bottom-1 left-1 right-1 text-center">
+            <span className="text-[9px] font-mono text-slate-400">{fmtSec(clip.duration)}</span>
+          </div>
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start gap-2 mb-1.5">
+            <p className="text-xs font-bold text-slate-200 leading-tight flex-1 line-clamp-2">{clip.title}</p>
+            <ViralityRing score={clip.virality_score} size={40}/>
+          </div>
+
+          {/* Score label */}
+          <div className="flex items-center gap-1.5 mb-2">
+            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md tracking-wider"
+              style={{color:col, background:`${col}18`}}>{label}</span>
+            <span className="text-[10px] text-slate-500">{fmtSec(clip.start)} → {fmtSec(clip.end)}</span>
+          </div>
+
+          {/* Stats row */}
+          <div className="flex items-center gap-3 mb-2.5">
+            <div className="flex items-center gap-1 text-[10px] text-slate-500">
+              <Icon name="Eye" size={9} color="#475569"/>{clip.views}
+            </div>
+            <div className="flex items-center gap-1 text-[10px] text-slate-500">
+              <Icon name="Download" size={9} color="#475569"/>{clip.downloads}
+            </div>
+          </div>
+
+          {/* Download button */}
+          <button
+            onClick={e=>{ e.stopPropagation(); onDownload(clip); }}
+            className="btn-green w-full py-1.5 rounded-lg text-[11px] font-bold text-white flex items-center justify-center gap-1.5">
+            <Icon name="Download" size={11} color="white"/>
+            Export · {quality.split(' ')[0]}
+          </button>
+        </div>
+      </div>
+
+      {/* Virality reasoning teaser */}
+      {isSelected && (
+        <div className="mt-3 pt-3 border-t border-white/5 animate-fade-in">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <Icon name="Lightbulb" size={11} color="#F59E0B"/>
+            <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wide">Why It Works</span>
+          </div>
+          <p className="text-[11px] text-slate-400 leading-relaxed">{clip.virality_reason}</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   SUBTITLE EDITOR TAB
+═══════════════════════════════════════════════════ */
+const SubtitleEditor = ({ subtitles, onChange }) => {
+  const [editingId, setEditingId] = useState(null);
+  const [editWord,  setEditWord]  = useState(null);
+  const [localSubs, setLocalSubs] = useState(subtitles);
+  const [activeWordIdx, setActiveWordIdx] = useState(null);
+
+  const handleWordEdit = (subId, wordIdx, newVal) => {
+    const updated = localSubs.map(s=>{
+      if(s.id!==subId) return s;
+      return {
+        ...s,
+        words: s.words.map((w,i)=>i===wordIdx?{...w,w:newVal}:w)
+      };
+    });
+    setLocalSubs(updated);
+    onChange(updated);
+  };
+
+  return (
+    <div className="space-y-1 max-h-[440px] overflow-y-auto pr-1">
+      <div className="text-xs text-slate-500 mb-3 flex items-center gap-1.5">
+        <Icon name="Edit3" size={11}/>
+        Click any word to edit. Changes reflect instantly in preview.
+      </div>
+      {localSubs.map((sub)=>(
+        <div key={sub.id}
+          className="sidebar-item px-3 py-2.5 rounded-xl cursor-pointer group"
+          onClick={()=>setEditingId(editingId===sub.id?null:sub.id)}
+        >
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="text-[10px] font-mono text-violet-400 bg-violet-500/10 px-1.5 py-0.5 rounded-md">
+              {fmtSec(sub.start)}
+            </span>
+            <span className="text-[10px] text-slate-600">→</span>
+            <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 px-1.5 py-0.5 rounded-md">
+              {fmtSec(sub.end)}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {sub.words.map((w,wi)=>(
+              editingId===sub.id ? (
+                <input
+                  key={wi}
+                  defaultValue={w.w}
+                  onBlur={e=>handleWordEdit(sub.id,wi,e.target.value)}
+                  onClick={e=>e.stopPropagation()}
+                  className="word-editable word-active text-xs bg-violet-500/20 border border-violet-500/40 rounded px-1 py-0 outline-none text-violet-300 font-medium w-auto"
+                  style={{width: `${Math.max(2,w.w.length)*7.5}px`}}
+                />
+              ) : (
+                <span key={wi}
+                  className="word-editable text-xs text-slate-300 font-medium"
+                  onMouseEnter={()=>setActiveWordIdx(`${sub.id}-${wi}`)}
+                  onMouseLeave={()=>setActiveWordIdx(null)}
+                  style={activeWordIdx===`${sub.id}-${wi}`?{background:'rgba(124,58,237,0.2)',color:'#A78BFA'}:{}}
+                >
+                  {w.w}
+                </span>
+              )
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   STYLING CONTROLS TAB
+═══════════════════════════════════════════════════ */
+const StylingControls = ({ style, onChange }) => {
+  return (
+    <div className="space-y-5">
+      {/* Subtitle style */}
+      <div>
+        <label className="text-xs text-slate-400 font-medium block mb-2.5">Caption Style</label>
+        <div className="grid grid-cols-3 gap-2">
+          {SUBTITLE_STYLES.map(s=>(
+            <button key={s.id}
+              onClick={()=>onChange({...style, subtitleStyle:s.id})}
+              className={`p-2.5 rounded-xl border transition-all text-center ${
+                style.subtitleStyle===s.id
+                  ?'border-violet-500/60 bg-violet-500/15'
+                  :'border-white/8 bg-white/3 hover:border-white/15'
+              }`}>
+              <div className={`h-1.5 rounded-full mb-2 ${s.preview}`}/>
+              <span className={`text-[10px] font-semibold ${style.subtitleStyle===s.id?'text-violet-300':'text-slate-500'}`}>
+                {s.label}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Layout */}
+      <div>
+        <label className="text-xs text-slate-400 font-medium block mb-2.5">Video Layout</label>
+        <div className="grid grid-cols-3 gap-2">
+          {LAYOUTS.map(l=>(
+            <button key={l.id}
+              onClick={()=>onChange({...style,layout:l.id})}
+              className={`p-2.5 rounded-xl border transition-all text-center ${
+                style.layout===l.id
+                  ?'border-violet-500/60 bg-violet-500/15'
+                  :'border-white/8 bg-white/3 hover:border-white/15'
+              }`}>
+              <Icon name={l.icon} size={16}
+                color={style.layout===l.id?'#A78BFA':'#64748B'}
+                className="mx-auto mb-1.5"/>
+              <p className={`text-[10px] font-semibold ${style.layout===l.id?'text-violet-300':'text-slate-500'}`}>{l.label}</p>
+              <p className="text-[9px] text-slate-600 mt-0.5">{l.desc}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Text Color */}
+      <div>
+        <label className="text-xs text-slate-400 font-medium block mb-2">Text Color</label>
+        <div className="flex gap-2 flex-wrap">
+          {TEXT_COLORS.map(c=>(
+            <button key={c}
+              onClick={()=>onChange({...style,textColor:c})}
+              className={`swatch ${style.textColor===c?'active-swatch':''}`}
+              style={{background:c,boxShadow:`0 0 8px ${c}50`}}/>
+          ))}
+          <input type="color" value={style.textColor}
+            onChange={e=>onChange({...style,textColor:e.target.value})}
+            className="swatch cursor-pointer"
+            style={{background:'transparent',border:'1.5px dashed rgba(255,255,255,0.2)',padding:2}}
+          />
+        </div>
+      </div>
+
+      {/* Highlight Color */}
+      <div>
+        <label className="text-xs text-slate-400 font-medium block mb-2">Highlight Color (Karaoke)</label>
+        <div className="flex gap-2 flex-wrap">
+          {HIGHLIGHT_COLORS.map(c=>(
+            <button key={c}
+              onClick={()=>onChange({...style,highlightColor:c})}
+              className={`swatch ${style.highlightColor===c?'active-swatch':''}`}
+              style={{background:c,boxShadow:`0 0 8px ${c}50`}}/>
+          ))}
+          <input type="color" value={style.highlightColor}
+            onChange={e=>onChange({...style,highlightColor:e.target.value})}
+            className="swatch cursor-pointer"
+            style={{background:'transparent',border:'1.5px dashed rgba(255,255,255,0.2)',padding:2}}
+          />
+        </div>
+      </div>
+
+      {/* Stroke / Background Color */}
+      <div>
+        <label className="text-xs text-slate-400 font-medium block mb-2">Stroke / Background Color</label>
+        <div className="flex gap-2 flex-wrap">
+          {STROKE_COLORS.map(c=>(
+            <button key={c}
+              onClick={()=>onChange({...style,strokeColor:c})}
+              className={`swatch border border-white/10 ${style.strokeColor===c?'active-swatch':''}`}
+              style={{background:c}}/>
+          ))}
+        </div>
+      </div>
+
+      {/* Font size */}
+      <div>
+        <div className="flex justify-between mb-2">
+          <label className="text-xs text-slate-400 font-medium">Font Size</label>
+          <span className="text-xs font-bold text-violet-400">{style.fontSize||14}px</span>
+        </div>
+        <input type="range" min="10" max="22" value={style.fontSize||14}
+          onChange={e=>onChange({...style,fontSize:parseInt(e.target.value)})}
+          className="w-full" style={{accentColor:'#7C3AED'}}
+        />
+      </div>
+
+      {/* Animation toggle */}
+      <div className="flex items-center justify-between p-3 glass-elevated rounded-xl">
+        <div>
+          <p className="text-xs font-semibold text-slate-300">Pop-in Animation</p>
+          <p className="text-[10px] text-slate-500 mt-0.5">Scale-up effect on word appearance</p>
+        </div>
+        <button
+          onClick={()=>onChange({...style,animateWords:!style.animateWords})}
+          className={`w-11 h-6 rounded-full transition-all relative ${style.animateWords?'bg-violet-600':'bg-white/10'}`}>
+          <div className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${style.animateWords?'left-5.5':'left-0.5'}`}
+            style={{transform:`translateX(${style.animateWords?21:2}px)`}}/>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   WORKSPACE VIEW
+═══════════════════════════════════════════════════ */
+const WorkspaceView = ({ clips, subtitles, onBack, addToast, credits, setCredits }) => {
+  const [selectedClip,  setSelectedClip]  = useState(clips[0]);
+  const [activeTab,     setActiveTab]     = useState('clips');
+  const [quality,       setQuality]       = useState(QUALITIES[1]);
+  const [subtitleData,  setSubtitleData]  = useState(subtitles);
+  const [currentWordI,  setCurrentWordI]  = useState(0);
+  const [style, setStyle] = useState({
+    subtitleStyle: 'karaoke',
+    layout:        'portrait',
+    textColor:     '#FFFFFF',
+    highlightColor:'#7C3AED',
+    strokeColor:   '#000000',
+    fontSize:      14,
+    animateWords:  true,
+  });
+
+  // cycle word highlight for demo
+  useEffect(()=>{
+    const t = setInterval(()=>setCurrentWordI(i=>(i+1)%9),600);
+    return ()=>clearInterval(t);
+  },[]);
+
+  const handleDownload = clip => {
+    addToast('success',`Downloading "${clip.title.slice(0,28)}…"`, `${quality} · MP4`);
+  };
+
+  const tabs = [
+    { id:'clips',    label:'Clips Catalog',    icon:'Film' },
+    { id:'subtitles',label:'Subtitle Editor',  icon:'Edit3' },
+    { id:'styling',  label:'Styling Controls', icon:'Palette' },
+  ];
+
+  const sortedClips = [...clips].sort((a,b)=>b.virality_score-a.virality_score);
+
+  return (
+    <div className="min-h-screen bg-mesh animate-fade-in">
+      {/* Top bar */}
+      <header className="glass border-b border-white/5 sticky top-0 z-50 px-4 md:px-6 py-3">
+        <div className="max-w-7xl mx-auto flex items-center gap-3">
+          <button onClick={onBack} className="btn-secondary p-2 rounded-xl flex items-center gap-2 text-sm text-slate-400 hover:text-white">
+            <Icon name="ArrowLeft" size={15}/>
+            <span className="hidden sm:inline">Dashboard</span>
+          </button>
+          <div className="flex-1 flex items-center gap-2 min-w-0">
+            <Icon name="Film" size={16} color="#8B5CF6"/>
+            <h1 className="text-sm font-bold text-white truncate">AI Deep Dive — 2024.mp4</h1>
+            <span className="hidden md:flex items-center gap-1 text-[10px] text-green-400 bg-green-500/10 px-2 py-0.5 rounded-full font-semibold">
+              <div className="w-1.5 h-1.5 rounded-full bg-green-400"/>
+              5 Clips Ready
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Select value={quality} onChange={setQuality} options={QUALITIES} className="hidden md:block w-36"/>
+            <CreditBadge credits={credits}/>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 md:px-6 py-6">
+        <div className="flex gap-6 mobile-stack" style={{alignItems:'flex-start'}}>
+
+          {/* ── LEFT: Video Preview ── */}
+          <div className="flex-shrink-0 mobile-full animate-fade-up" style={{width:280}}>
+            <VideoPlayerMock
+              clip={selectedClip}
+              layout={style.layout}
+              subtitleStyle={style.subtitleStyle}
+              textColor={style.textColor}
+              highlightColor={style.highlightColor}
+              strokeColor={style.strokeColor}
+              currentWordIdx={currentWordI}
+              subtitles={subtitleData}
+            />
+
+            {/* Clip info under player */}
+            {selectedClip && (
+              <div className="mt-3 glass neon-border rounded-xl p-3 animate-scale-in">
+                <div className="flex items-start gap-2.5">
+                  <ViralityRing score={selectedClip.virality_score} size={44}/>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-white leading-snug line-clamp-2">{selectedClip.title}</p>
+                    <p className="text-[10px] text-slate-500 mt-1">{fmtSec(selectedClip.start)} — {fmtSec(selectedClip.end)}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={()=>handleDownload(selectedClip)}
+                  className="btn-green w-full mt-3 py-2 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2">
+                  <Icon name="Download" size={13} color="white"/>
+                  Export {quality.split('(')[1]?.replace(')','') || 'HD'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* ── RIGHT: Tabbed Panel ── */}
+          <div className="flex-1 min-w-0 animate-fade-up" style={{animationDelay:'0.1s'}}>
+            {/* Tabs */}
+            <div className="flex items-center gap-1 mb-4 border-b border-white/6 pb-0">
+              {tabs.map(tab=>(
+                <button key={tab.id}
+                  onClick={()=>setActiveTab(tab.id)}
+                  className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition-all relative ${
+                    activeTab===tab.id?'tab-active text-violet-400':'text-slate-500 hover:text-slate-300 border-b-2 border-transparent'
+                  }`}>
+                  <Icon name={tab.icon} size={13} color={activeTab===tab.id?'#8B5CF6':'currentColor'}/>
+                  <span className="hidden sm:inline">{tab.label}</span>
+                </button>
+              ))}
+
+              {/* Quality on mobile */}
+              <div className="ml-auto md:hidden">
+                <Select value={quality} onChange={setQuality} options={QUALITIES} className="w-32"/>
+              </div>
+            </div>
+
+            {/* ── TAB: Clips Catalog ── */}
+            {activeTab==='clips' && (
+              <div className="animate-fade-in">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-white">Extracted Clips</h3>
+                    <p className="text-xs text-slate-500">Sorted by virality score — highest first</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse"/>
+                    <span className="text-xs text-slate-400">{clips.length} clips</span>
+                  </div>
+                </div>
+                <div className="space-y-3 max-h-[530px] overflow-y-auto pr-1">
+                  {sortedClips.map((clip,i)=>(
+                    <div key={clip.id} className="animate-fade-up" style={{animationDelay:`${i*0.06}s`}}>
+                      <ClipCard
+                        clip={clip}
+                        isSelected={selectedClip?.id===clip.id}
+                        onClick={()=>setSelectedClip(clip)}
+                        onDownload={handleDownload}
+                        quality={quality}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ── TAB: Subtitle Editor ── */}
+            {activeTab==='subtitles' && (
+              <div className="animate-fade-in">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-white">Interactive Subtitle Editor</h3>
+                    <p className="text-xs text-slate-500">Click any line to expand & edit individual words</p>
+                  </div>
+                  <button
+                    onClick={()=>addToast('success','Subtitles saved!','All changes applied to preview')}
+                    className="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold text-white flex items-center gap-1.5">
+                    <Icon name="Save" size={12} color="white"/>Save
+                  </button>
+                </div>
+                <SubtitleEditor subtitles={subtitleData} onChange={setSubtitleData}/>
+              </div>
+            )}
+
+            {/* ── TAB: Styling Controls ── */}
+            {activeTab==='styling' && (
+              <div className="animate-fade-in">
+                <div className="mb-3">
+                  <h3 className="text-sm font-bold text-white">Styling Controls</h3>
+                  <p className="text-xs text-slate-500">Customize caption appearance — preview updates live</p>
+                </div>
+                <div className="max-h-[530px] overflow-y-auto pr-1">
+                  <StylingControls style={style} onChange={s=>{ setStyle(s); addToast('info','Style updated','Preview refreshed'); }}/>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   DASHBOARD VIEW
+═══════════════════════════════════════════════════ */
+const DashboardView = ({ credits, setCredits, onGenerate, addToast }) => {
+  const [uploaded,  setUploaded]  = useState(null);
+  const [config, setConfig] = useState({
+    language: 'Auto-Detect',
+    duration: 'Auto',
+    segStart: 0, segEnd: 300
+  });
+
+  // Simulate video duration (5 min = 300s) → cost = 12
+  const vidDuration = 300;
+  const cost = creditCost(vidDuration);
+  const canGenerate = credits >= cost && !!uploaded;
+
+  const handleUpload = (name, size) => {
+    setUploaded({ name, size, duration: vidDuration });
+    addToast('success', 'Video loaded!', name.length>40?name.slice(0,38)+'…':name);
+  };
+
+  const handleGenerate = () => {
+    if(!canGenerate) return;
+    setCredits(c => c - cost);
+    onGenerate(uploaded.name);
+    addToast('info','AI Processing started',`Used ${cost} credits · ${credits-cost} remaining`);
+  };
+
+  return (
+    <div className="min-h-screen bg-mesh animate-fade-in">
+      {/* ── HEADER ── */}
+      <header className="glass border-b border-white/5 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-3.5 flex items-center gap-4">
+          {/* Logo */}
+          <div className="flex items-center gap-2.5 flex-shrink-0">
+            <div className="w-8 h-8 rounded-xl gradient-purple glow-purple flex items-center justify-center">
+              <Icon name="Zap" size={16} color="white"/>
+            </div>
+            <span className="font-black text-base text-white tracking-tight font-display">
+              Clip<span style={{color:'#8B5CF6'}}>Forge</span>
+              <span className="text-[10px] font-bold text-violet-400 ml-1 align-top bg-violet-500/15 px-1.5 py-0.5 rounded-md">AI</span>
+            </span>
+          </div>
+
+          {/* Nav */}
+          <nav className="hidden md:flex items-center gap-1 ml-4">
+            {['Dashboard','Projects','Templates','Analytics'].map((n,i)=>(
+              <button key={n} className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                i===0?'text-violet-400 bg-violet-500/10':'text-slate-500 hover:text-slate-300 hover:bg-white/5'
+              }`}>{n}</button>
+            ))}
+          </nav>
+
+          <div className="flex-1"/>
+
+          {/* Right controls */}
+          <div className="flex items-center gap-2.5">
+            <CreditBadge credits={credits}/>
+            <button className="btn-secondary p-2 rounded-xl text-slate-400 hover:text-white relative">
+              <Icon name="Bell" size={16}/>
+              <div className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-violet-500"/>
+            </button>
+            <div className="w-8 h-8 rounded-xl gradient-purple flex items-center justify-center cursor-pointer glow-purple">
+              <span className="text-xs font-black text-white">JD</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8">
+        {/* ── WELCOME BANNER ── */}
+        <div className="mb-6 animate-fade-up">
+          <div className="glass-elevated rounded-2xl p-5 md:p-6 relative overflow-hidden neon-border">
+            <div className="absolute right-0 top-0 w-64 h-full opacity-10 pointer-events-none"
+              style={{background:'radial-gradient(ellipse 80% 80% at 80% 20%,#7C3AED,transparent)'}}/>
+            <div className="relative flex flex-col md:flex-row md:items-center gap-4">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <Icon name="Sun" size={14} color="#F59E0B"/>
+                  <span className="text-xs text-amber-400 font-semibold">Good morning, Jordan!</span>
+                </div>
+                <h2 className="text-xl md:text-2xl font-black text-white tracking-tight mb-1">
+                  Turn your videos into{' '}
+                  <span className="text-glow-purple" style={{color:'#A78BFA'}}>viral clips</span>
+                </h2>
+                <p className="text-sm text-slate-400">Upload a video, let AI find the best moments — download in seconds.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="text-center px-4 py-3 glass rounded-xl">
+                  <div className="text-xl font-black text-violet-400">5</div>
+                  <div className="text-[10px] text-slate-500">Projects</div>
+                </div>
+                <div className="text-center px-4 py-3 glass rounded-xl">
+                  <div className="text-xl font-black text-green-400">23</div>
+                  <div className="text-[10px] text-slate-500">Clips</div>
+                </div>
+                <div className="text-center px-4 py-3 glass rounded-xl">
+                  <div className="text-xl font-black text-cyan-400">{(credits/500*100).toFixed(0)}%</div>
+                  <div className="text-[10px] text-slate-500">Credits</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-6 mobile-stack" style={{alignItems:'flex-start'}}>
+
+          {/* ══ LEFT COLUMN ══ */}
+          <div className="flex-1 min-w-0 space-y-4">
+
+            {/* Upload Card */}
+            <div className="glass-elevated rounded-2xl p-5 neon-border animate-fade-up" style={{animationDelay:'0.05s'}}>
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-8 h-8 rounded-xl bg-violet-500/15 flex items-center justify-center">
+                  <Icon name="UploadCloud" size={16} color="#8B5CF6"/>
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Upload Video</h3>
+                  <p className="text-[11px] text-slate-500">Supports MP4, MOV, WebM, YouTube, Drive</p>
+                </div>
+              </div>
+
+              {/* Uploaded file preview */}
+              {uploaded && (
+                <div className="mb-4 p-3 glass rounded-xl border border-green-500/20 animate-scale-in">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-green-500/15 flex items-center justify-center flex-shrink-0">
+                      <Icon name="FileVideo" size={18} color="#22C55E"/>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-white truncate">{uploaded.name}</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {uploaded.size?`${uploaded.size} MB · `:''}
+                        {fmtSec(vidDuration)} · Cost: <span className="text-amber-400 font-bold">{cost} credits</span>
+                      </p>
+                    </div>
+                    <button onClick={()=>setUploaded(null)} className="text-slate-500 hover:text-rose-400 transition-colors">
+                      <Icon name="X" size={14}/>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <UploadCard onUpload={handleUpload}/>
+            </div>
+
+            {/* Configuration Panel */}
+            <div className="glass-elevated rounded-2xl p-5 neon-border animate-fade-up" style={{animationDelay:'0.1s'}}>
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/15 flex items-center justify-center">
+                  <Icon name="Settings2" size={16} color="#06B6D4"/>
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Configuration</h3>
+                  <p className="text-[11px] text-slate-500">Set language, clip duration & segment</p>
+                </div>
+              </div>
+              <ConfigPanel config={config} onChange={setConfig} videoDuration={vidDuration}/>
+            </div>
+
+            {/* Credit summary + Generate button */}
+            <div className="glass-elevated rounded-2xl p-5 neon-border animate-fade-up" style={{animationDelay:'0.15s'}}>
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-xs text-slate-400 font-medium mb-0.5">Credit Summary</p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl font-black text-white">{credits}</span>
+                    <span className="text-xs text-slate-500">/ 500 daily</span>
+                    <span className="text-[10px] text-violet-400 bg-violet-500/10 px-1.5 py-0.5 rounded-md font-semibold">
+                      Resets 00:00 UTC
+                    </span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-slate-500 mb-0.5">This generation</p>
+                  <div className="flex items-center gap-1.5">
+                    <Icon name="Zap" size={12} color="#F59E0B"/>
+                    <span className="text-lg font-black text-amber-400">{cost}</span>
+                    <span className="text-xs text-slate-500">credits</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Credit bar */}
+              <div className="h-2 bg-white/5 rounded-full overflow-hidden mb-4">
+                <div className="h-full rounded-full transition-all duration-700"
+                  style={{
+                    width:`${(credits/500)*100}%`,
+                    background: credits>200?'linear-gradient(90deg,#7C3AED,#22C55E)':
+                                credits>100?'linear-gradient(90deg,#F59E0B,#EF4444)':'#EF4444',
+                    boxShadow:`0 0 8px rgba(124,58,237,0.4)`
+                  }}/>
+              </div>
+
+              {/* Warning */}
+              {!uploaded && (
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-500/8 border border-amber-500/20 mb-3">
+                  <Icon name="AlertTriangle" size={13} color="#F59E0B"/>
+                  <p className="text-[11px] text-amber-400">Upload a video to enable generation</p>
+                </div>
+              )}
+              {uploaded && credits < cost && (
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-rose-500/8 border border-rose-500/20 mb-3">
+                  <Icon name="AlertCircle" size={13} color="#F43F5E"/>
+                  <p className="text-[11px] text-rose-400">Insufficient credits. Need {cost}, have {credits}</p>
+                </div>
+              )}
+
+              <button
+                onClick={handleGenerate}
+                disabled={!canGenerate}
+                className="btn-primary w-full py-3.5 rounded-xl font-black text-white text-sm tracking-wide flex items-center justify-center gap-2.5 animate-pulse-glow">
+                <Icon name="Sparkles" size={17} color="white"/>
+                Generate AI Clips
+                {canGenerate && <span className="text-[10px] font-bold text-violet-300 bg-white/10 px-2 py-0.5 rounded-lg">-{cost} cr</span>}
+              </button>
+
+              {/* Demo button */}
+              <button
+                onClick={()=>{ setUploaded({name:'AI-Deep-Dive-2024.mp4',size:248,duration:vidDuration}); }}
+                className="btn-secondary w-full py-2 rounded-xl text-xs text-slate-400 font-medium mt-2 flex items-center justify-center gap-1.5">
+                <Icon name="Play" size={12}/>Load Demo Video
+              </button>
+            </div>
+          </div>
+
+          {/* ══ RIGHT COLUMN: Recent Projects ══ */}
+          <div className="w-full md:w-80 flex-shrink-0 space-y-4 animate-fade-up" style={{animationDelay:'0.08s'}}>
+
+            {/* Stats cards */}
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                {label:'Total Clips',    val:'23',    icon:'Film',        col:'#8B5CF6', bg:'bg-violet-500/10'},
+                {label:'Avg Score',      val:'81',    icon:'TrendingUp',  col:'#22C55E', bg:'bg-green-500/10'},
+                {label:'Total Views',    val:'4.8M',  icon:'Eye',         col:'#06B6D4', bg:'bg-cyan-500/10'},
+                {label:'Downloads',      val:'2,341', icon:'Download',    col:'#F59E0B', bg:'bg-amber-500/10'},
+              ].map(s=>(
+                <div key={s.label} className={`glass-elevated rounded-xl p-3.5 neon-border`}>
+                  <div className={`w-8 h-8 rounded-xl ${s.bg} flex items-center justify-center mb-2`}>
+                    <Icon name={s.icon} size={15} color={s.col}/>
+                  </div>
+                  <div className="text-lg font-black text-white leading-none">{s.val}</div>
+                  <div className="text-[10px] text-slate-500 mt-0.5 font-medium">{s.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Recent Projects */}
+            <div className="glass-elevated rounded-2xl p-4 neon-border">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-bold text-white">Recent Projects</h3>
+                <button className="text-[11px] text-violet-400 hover:text-violet-300 font-medium transition-colors">View all</button>
+              </div>
+              <div className="space-y-2">
+                {RECENT_PROJECTS.map((p,i)=>(
+                  <div key={p.id}
+                    className="p-3 glass rounded-xl cursor-pointer hover:border-violet-500/30 border border-transparent transition-all group animate-fade-up"
+                    style={{animationDelay:`${i*0.07}s`}}>
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-9 h-9 rounded-xl flex-shrink-0 flex items-center justify-center"
+                        style={{background:`linear-gradient(135deg, ${scoreColor(p.score)}20, ${scoreColor(p.score)}05)`}}>
+                        <Icon name="Film" size={15} color={scoreColor(p.score)}/>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold text-slate-300 truncate group-hover:text-white transition-colors">{p.title}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[10px] text-slate-500 flex items-center gap-1">
+                            <Icon name="Clock" size={9} color="#475569"/>{p.duration}
+                          </span>
+                          <span className="text-[10px] text-slate-500 flex items-center gap-1">
+                            <Icon name="Film" size={9} color="#475569"/>{p.clips} clips
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <div className="text-xs font-black" style={{color:scoreColor(p.score)}}>{p.score}</div>
+                        <div className="text-[10px] text-slate-600 mt-0.5">{p.date}</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Platform export guide */}
+            <div className="glass-elevated rounded-2xl p-4 neon-border">
+              <div className="flex items-center gap-2 mb-3">
+                <Icon name="Share2" size={14} color="#8B5CF6"/>
+                <h3 className="text-xs font-bold text-white">Export for Platforms</h3>
+              </div>
+              <div className="space-y-2">
+                {[
+                  {name:'TikTok',    rec:'< 30s',  score:'9:16', col:'#FF2D55'},
+                  {name:'Instagram', rec:'30–60s', score:'9:16', col:'#E1306C'},
+                  {name:'YouTube',   rec:'60–90s', score:'9:16', col:'#FF0000'},
+                  {name:'LinkedIn',  rec:'30–45s', score:'1:1',  col:'#0A66C2'},
+                ].map(pl=>(
+                  <div key={pl.name} className="flex items-center gap-2.5 py-1.5">
+                    <div className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0"
+                      style={{background:`${pl.col}20`}}>
+                      <div className="w-2 h-2 rounded-sm" style={{background:pl.col}}/>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-xs font-semibold text-slate-300">{pl.name}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 bg-white/5 px-1.5 py-0.5 rounded-md">{pl.rec}</span>
+                      <span className="text-[10px] text-slate-600">{pl.score}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════
+   ROOT APPLICATION
+═══════════════════════════════════════════════════ */
+const App = () => {
+  const [view,     setView]     = useState('dashboard'); // 'dashboard' | 'processing' | 'workspace'
+  const [credits,  setCredits]  = useState(488);
+  const [filename, setFilename] = useState('');
+  const [toasts,   setToasts]   = useState([]);
+  const toastId = useRef(0);
+
+  const addToast = useCallback((type, title, msg='') => {
+    const id = ++toastId.current;
+    setToasts(t=>[...t, {id,type,title,msg}]);
+    setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)), 3800);
+  },[]);
+
+  const removeToast = useCallback(id => {
+    setToasts(t=>t.filter(x=>x.id!==id));
+  },[]);
+
+  const handleGenerate = name => {
+    setFilename(name);
+    setView('processing');
+  };
+
+  const handleProcessingComplete = () => {
+    setView('workspace');
+    addToast('success','5 viral clips ready!','AI analysis complete · Ready to export');
+  };
+
+  return (
+    <>
+      {view==='dashboard' && (
+        <DashboardView
+          credits={credits}
+          setCredits={setCredits}
+          onGenerate={handleGenerate}
+          addToast={addToast}
+        />
+      )}
+      {view==='processing' && (
+        <ProcessingView
+          filename={filename}
+          onComplete={handleProcessingComplete}
+        />
+      )}
+      {view==='workspace' && (
+        <WorkspaceView
+          clips={MOCK_CLIPS}
+          subtitles={MOCK_SUBTITLES}
+          onBack={()=>setView('dashboard')}
+          addToast={addToast}
+          credits={credits}
+          setCredits={setCredits}
+        />
+      )}
+      <Toast toasts={toasts} removeToast={removeToast}/>
+    </>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('app')).render(<App/>);
+</script>
+</body>
+</html>
